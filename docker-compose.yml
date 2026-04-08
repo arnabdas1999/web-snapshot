@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # Vespa Search Engine (runs in Docker)
+  vespa:
+    image: vespaengine/vespa:latest
+    container_name: web-snapshot-vespa
+    hostname: vespa
+    ports:
+      - "19071:19071"   # Config server
+      - "19050:19050"   # Document API
+      - "19080:8080"    # Search API
+    volumes:
+      - vespa-data:/opt/vespa/var
+      - vespa-logs:/opt/vespa/logs
+      - ./config/vespa:/app/config
+    environment:
+      - VESPA_CONFIGSERVER_JVMARGS=-Xms1G -Xmx2G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:19071/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+        reservations:
+          memory: 3G
+
+volumes:
+  vespa-data:
+  vespa-logs:

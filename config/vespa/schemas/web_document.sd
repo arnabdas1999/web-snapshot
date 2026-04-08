@@ -1,0 +1,97 @@
+# Vespa Schema for Web Document
+
+schema web_document {
+    document web_document {
+
+        field url type string {
+            indexing: summary | index
+            index: enable-bm25
+        }
+
+        field title type string {
+            indexing: summary | index
+            index: enable-bm25
+        }
+
+        field content type string {
+            indexing: summary | index
+            index: enable-bm25
+        }
+
+        field domain type string {
+            indexing: summary | attribute
+            attribute: fast-search
+        }
+
+        field content_length type int {
+            indexing: summary | attribute
+        }
+
+        field crawl_date type long {
+            indexing: summary | attribute
+        }
+
+        field language type string {
+            indexing: summary | attribute
+        }
+
+        field embedding type tensor<float>(x[384]) {
+            indexing: attribute | index
+            attribute {
+                distance-metric: angular
+            }
+            index {
+                hnsw {
+                    max-links-per-node: 16
+                    neighbors-to-explore-at-insert: 200
+                }
+            }
+        }
+    }
+
+    # Define which fields to search by default
+    fieldset default {
+        fields: title, content
+    }
+
+    rank-profile text-search {
+        first-phase {
+            expression {
+                bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5
+            }
+        }
+    }
+
+    rank-profile semantic {
+        first-phase {
+            expression {
+                closeness(field, embedding)
+            }
+        }
+    }
+
+    rank-profile hybrid {
+        first-phase {
+            expression {
+                0.7 * (bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5) +
+                0.3 * closeness(field, embedding)
+            }
+        }
+    }
+
+    rank-profile fresh {
+        first-phase {
+            expression {
+                bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5
+            }
+        }
+    }
+
+    rank-profile quality {
+        first-phase {
+            expression {
+                bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5
+            }
+        }
+    }
+}

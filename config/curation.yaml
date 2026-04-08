@@ -1,0 +1,100 @@
+# Domain Curation Configuration
+# Control which domains are included in the web snapshot
+
+# Whitelist: Only include documents from these domains
+# Leave empty to allow all domains (except blacklisted)
+whitelist: []
+# whitelist:
+#   - "*.gov"           # All government domains
+#   - "*.edu"           # All educational domains
+#   - "stackoverflow.com"
+#   - "github.com"
+#   - "docs.python.org"
+#   - "developer.mozilla.org"
+#   - "wikipedia.org"
+
+# Blacklist: Always exclude documents from these domains
+blacklist:
+  - "*.facebook.com"
+  - "*.twitter.com"
+  - "*.instagram.com"
+  - "*.tiktok.com"
+  - "*.pinterest.com"
+  - "*.snapchat.com"
+
+# Allow subdomains of whitelisted domains
+allow_subdomains: true
+
+# Case sensitive domain matching
+case_sensitive: false
+
+# Content filtering rules
+content:
+  # Minimum content length in characters
+  min_length: 100
+
+  # Maximum content length in characters
+  max_length: 10000000
+
+  # Require non-empty title
+  require_title: true
+
+  # Blocked content types
+  blocked_content_types:
+    - "application/pdf"
+    - "application/zip"
+    - "image/"
+    - "video/"
+    - "audio/"
+
+  # Keywords that cause rejection (optional)
+  blocked_keywords: []
+
+# PII Detection settings
+pii:
+  enabled: true
+
+  # Mask email addresses
+  mask_emails: true
+
+  # Mask phone numbers
+  mask_phones: true
+
+  # Mask social security numbers
+  mask_ssn: true
+
+  # Mask credit card numbers
+  mask_credit_cards: true
+
+  # Mask IP addresses (may want false for tech docs)
+  mask_ips: false
+
+  # Mask dates (often too aggressive)
+  mask_dates: false
+
+  # Mask person names (requires NER model)
+  mask_names: false
+
+  # Replacement string for masked PII
+  replacement: "[REDACTED]"
+
+  # Minimum confidence for NER-based detection
+  min_confidence: 0.8
+
+# Quality filters
+quality:
+  # Minimum content-to-HTML ratio
+  min_text_ratio: 0.3
+
+  # Maximum duplicate content ratio
+  max_duplicate_ratio: 0.8
+
+  # Minimum number of words
+  min_words: 50
+
+  # Language detection (only include these languages, empty = all)
+  allowed_languages: []
+  # allowed_languages:
+  #   - "en"
+  #   - "es"
+  #   - "fr"

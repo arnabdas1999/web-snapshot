@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Viewer - Web Snapshot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Georgia', 'Times New Roman', serif;
+            background: #fafafa;
+            color: #333;
+            line-height: 1.8;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            padding: 20px 0;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 30px;
+        }
+
+        .back-link {
+            color: #3b82f6;
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #111;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .meta {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .domain {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        article {
+            font-size: 18px;
+            line-height: 1.8;
+            color: #333;
+        }
+
+        article p {
+            margin-bottom: 1.5em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #666;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e0e0e0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #dc2626;
+        }
+
+        footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .external-link {
+            color: #3b82f6;
+            text-decoration: none;
+        }
+
+        .external-link:hover {
+            text-decoration: underline;
+        }
+
+        .external-link::after {
+            content: " ↗";
+            font-size: 12px;
+        }
+
+        .offline-badge {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            article {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="back-link">← Back to Search</a>
+            <div id="header-content">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>Loading document...</p>
+                </div>
+            </div>
+        </header>
+
+        <article id="content">
+            <!-- Document content will be loaded here -->
+        </article>
+
+        <footer id="footer" style="display: none;">
+            <p>
+                <span class="offline-badge">Offline Snapshot</span>
+                &nbsp;|&nbsp;
+                Original: <a id="original-url" class="external-link" target="_blank" rel="noopener"></a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        async function loadDocument() {
+            const params = new URLSearchParams(window.location.search);
+            const docId = params.get('id');
+
+            if (!docId) {
+                showError('No document ID provided');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/documents/${encodeURIComponent(docId)}`);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showError('Document not found');
+                    } else {
+                        showError('Failed to load document');
+                    }
+                    return;
+                }
+
+                const doc = await response.json();
+                displayDocument(doc);
+            } catch (error) {
+                showError('Failed to connect to API');
+            }
+        }
+
+        function displayDocument(doc) {
+            // Update header
+            document.getElementById('header-content').innerHTML = `
+                <h1>${escapeHtml(doc.title || 'Untitled')}</h1>
+                <div class="meta">
+                    <div class="meta-item">
+                        <span class="domain">${escapeHtml(doc.domain)}</span>
+                    </div>
+                    <div class="meta-item">
+                        Crawled: ${formatDate(doc.crawl_date)}
+                    </div>
+                </div>
+            `;
+
+            // Update content - format with paragraphs
+            const content = doc.content || '';
+            const paragraphs = content.split(/\n\n+/).filter(p => p.trim());
+            const formattedContent = paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+            document.getElementById('content').innerHTML = formattedContent;
+
+            // Update footer
+            document.getElementById('original-url').href = doc.url;
+            document.getElementById('original-url').textContent = doc.url;
+            document.getElementById('footer').style.display = 'block';
+
+            // Update page title
+            document.title = `${doc.title || 'Untitled'} - Web Snapshot`;
+        }
+
+        function showError(message) {
+            document.getElementById('header-content').innerHTML = `
+                <div class="error">
+                    <p>${escapeHtml(message)}</p>
+                    <p style="margin-top: 10px;">
+                        <a href="/" class="back-link">Return to search</a>
+                    </p>
+                </div>
+            `;
+            document.getElementById('content').innerHTML = '';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'Unknown';
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        // Load document on page load
+        loadDocument();
+    </script>
+</body>
+</html>
