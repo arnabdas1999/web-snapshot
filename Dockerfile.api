@@ -15,6 +15,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ ./src/
 COPY config/ ./config/
 
+# Create __init__.py files if missing
+RUN touch src/__init__.py src/security/__init__.py src/search/__init__.py \
+    src/curation/__init__.py src/embeddings/__init__.py src/utils/__init__.py \
+    src/ingestion/__init__.py
+
 # Expose port
 EXPOSE 8080
 

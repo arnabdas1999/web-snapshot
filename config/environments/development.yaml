@@ -1,0 +1,66 @@
+# Development Environment Configuration
+# Used for local development and testing
+
+environment: development
+
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 8080
+  debug: true
+  reload: true
+
+# Vespa Configuration
+vespa:
+  url: "http://localhost:19080"
+  timeout: 30
+  max_retries: 3
+
+# Security (relaxed for development)
+security:
+  auth_enabled: false
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+    - "http://127.0.0.1:3000"
+    - "http://127.0.0.1:8080"
+  cors_allow_credentials: false
+
+# Rate Limiting (generous for development)
+rate_limits:
+  default: "1000/minute"
+  search: "500/minute"
+  index: "200/minute"
+  admin: "50/minute"
+
+# Logging
+logging:
+  level: DEBUG
+  format: text
+  include_correlation: true
+
+# Curation (relaxed for testing)
+curation:
+  whitelist: []
+  blacklist:
+    - "*.facebook.com"
+    - "*.twitter.com"
+  pii_detection:
+    enabled: true
+    mask_emails: true
+    mask_phones: true
+    mask_ssn: true
+    mask_credit_cards: true
+    mask_ips: false
+
+# Ingestion
+ingestion:
+  checkpoint_interval: 100
+  generate_embeddings: false
+  embedding_model: "all-MiniLM-L6-v2"
+
+# Data directories
+data:
+  raw: "data/raw"
+  checkpoints: "data/checkpoints"
+  logs: "logs"

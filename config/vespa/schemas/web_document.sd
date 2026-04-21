@@ -82,7 +82,7 @@ schema web_document {
     rank-profile fresh {
         first-phase {
             expression {
-                bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5
+                (bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5) * freshness(crawl_date)
             }
         }
     }
@@ -90,7 +90,7 @@ schema web_document {
     rank-profile quality {
         first-phase {
             expression {
-                bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5
+                (bm25(title) * 3.0 + bm25(content) + bm25(url) * 0.5) * log(1 + content_length)
             }
         }
     }

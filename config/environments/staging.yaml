@@ -1,0 +1,66 @@
+# Staging Environment Configuration
+# Used for pre-production testing
+
+environment: staging
+
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 8080
+  debug: false
+  reload: false
+
+# Vespa Configuration
+vespa:
+  url: "${VESPA_URL:http://vespa:8080}"
+  timeout: 30
+  max_retries: 5
+
+# Security
+security:
+  auth_enabled: true
+  cors_origins:
+    - "https://staging.example.com"
+    - "https://web-snapshot-staging.example.com"
+  cors_allow_credentials: true
+
+# Rate Limiting
+rate_limits:
+  default: "200/minute"
+  search: "100/minute"
+  index: "50/minute"
+  admin: "20/minute"
+
+# Logging
+logging:
+  level: INFO
+  format: json
+  include_correlation: true
+
+# Curation
+curation:
+  whitelist: []
+  blacklist:
+    - "*.facebook.com"
+    - "*.twitter.com"
+    - "*.instagram.com"
+    - "*.tiktok.com"
+  pii_detection:
+    enabled: true
+    mask_emails: true
+    mask_phones: true
+    mask_ssn: true
+    mask_credit_cards: true
+    mask_ips: true
+
+# Ingestion
+ingestion:
+  checkpoint_interval: 500
+  generate_embeddings: true
+  embedding_model: "all-MiniLM-L6-v2"
+
+# Data directories
+data:
+  raw: "/data/raw"
+  checkpoints: "/data/checkpoints"
+  logs: "/var/log/web-snapshot"

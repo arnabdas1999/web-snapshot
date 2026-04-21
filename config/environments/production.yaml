@@ -1,0 +1,81 @@
+# Production Environment Configuration
+# Used for live deployment
+
+environment: production
+
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 8080
+  debug: false
+  reload: false
+
+# Vespa Configuration
+vespa:
+  url: "${VESPA_URL}"
+  timeout: 30
+  max_retries: 5
+
+# Security (strict)
+security:
+  auth_enabled: true
+  cors_origins: "${CORS_ORIGINS}"  # Comma-separated from env
+  cors_allow_credentials: true
+
+# Rate Limiting (conservative)
+rate_limits:
+  default: "100/minute"
+  search: "60/minute"
+  index: "30/minute"
+  admin: "10/minute"
+
+# Logging
+logging:
+  level: INFO
+  format: json
+  include_correlation: true
+
+# Curation (strict)
+curation:
+  whitelist: "${CURATION_WHITELIST:-}"  # Comma-separated from env or empty
+  blacklist:
+    - "*.facebook.com"
+    - "*.twitter.com"
+    - "*.instagram.com"
+    - "*.tiktok.com"
+    - "*.pinterest.com"
+    - "*.snapchat.com"
+  pii_detection:
+    enabled: true
+    mask_emails: true
+    mask_phones: true
+    mask_ssn: true
+    mask_credit_cards: true
+    mask_ips: true
+    mask_names: false
+    mask_dates: false
+
+# Ingestion
+ingestion:
+  checkpoint_interval: 1000
+  generate_embeddings: true
+  embedding_model: "${EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
+
+# Data directories
+data:
+  raw: "/data/raw"
+  checkpoints: "/data/checkpoints"
+  logs: "/var/log/web-snapshot"
+
+# TLS Configuration
+tls:
+  enabled: "${TLS_ENABLED:-false}"
+  cert_file: "${TLS_CERT_FILE:-}"
+  key_file: "${TLS_KEY_FILE:-}"
+
+# Monitoring
+monitoring:
+  metrics_enabled: true
+  metrics_port: 9090
+  health_check_path: "/health"
+  ready_check_path: "/ready"

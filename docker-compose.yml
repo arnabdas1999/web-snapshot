@@ -27,6 +27,99 @@ services:
           memory: 6G
         reservations:
           memory: 3G
+    networks:
+      - web-snapshot-net
+
+  # Search API Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: web-snapshot-api
+    hostname: api
+    ports:
+      - "8080:8080"
+    environment:
+      - VESPA_URL=http://vespa:8080
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - WEB_SNAPSHOT_API_KEYS=${WEB_SNAPSHOT_API_KEYS:-}
+      - WEB_SNAPSHOT_ADMIN_API_KEYS=${WEB_SNAPSHOT_ADMIN_API_KEYS:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - RATE_LIMIT_DEFAULT=${RATE_LIMIT_DEFAULT:-100/minute}
+      - RATE_LIMIT_SEARCH=${RATE_LIMIT_SEARCH:-60/minute}
+      - DISABLE_AUTH=${DISABLE_AUTH:-false}
+    depends_on:
+      vespa:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+    networks:
+      - web-snapshot-net
+
+  # Ingestion Service (on-demand)
+  ingestion:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingestion
+    container_name: web-snapshot-ingestion
+    hostname: ingestion
+    environment:
+      - VESPA_URL=http://vespa:8080
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    depends_on:
+      vespa:
+        condition: service_healthy
+    profiles:
+      - ingestion  # Only start with --profile ingestion
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+    networks:
+      - web-snapshot-net
+
+  # Embedding Service (optional, for embedding generation)
+  embedding:
+    build:
+      context: .
+      dockerfile: Dockerfile.embedding
+    container_name: web-snapshot-embedding
+    hostname: embedding
+    environment:
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      - EMBEDDING_BATCH_SIZE=${EMBEDDING_BATCH_SIZE:-32}
+    volumes:
+      - ./models:/app/models
+    profiles:
+      - embedding  # Only start with --profile embedding
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+    networks:
+      - web-snapshot-net
+
+networks:
+  web-snapshot-net:
+    driver: bridge
 
 volumes:
   vespa-data:

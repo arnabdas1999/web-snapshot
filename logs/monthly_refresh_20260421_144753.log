@@ -1,0 +1,10 @@
+[2026-04-21 14:47:53] ==========================================
+[2026-04-21 14:47:53] Monthly Common Crawl Refresh Started
+[2026-04-21 14:47:53] ==========================================
+[2026-04-21 14:47:53] Dry run: true
+[2026-04-21 14:47:53] Segments: 100
+[2026-04-21 14:47:53] Limit: 50000
+[2026-04-21 14:47:53] Fetching latest Common Crawl ID...
+[2026-04-21 14:47:54] Latest Common Crawl: CC-MAIN-2026-12
+[2026-04-21 14:47:54] DRY RUN: Would clear Vespa data and ingest from CC-MAIN-2026-12
+[2026-04-21 14:47:54] DRY RUN: Would run: python scripts/ingest_production.py --crawl CC-MAIN-2026-12 ...

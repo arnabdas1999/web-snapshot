@@ -209,6 +209,46 @@ Open **http://localhost:8080** in your browser. You'll see the search UI.
 - **Click a result** — it opens in the offline document viewer (new tab), displaying the full content locally
 - **No external network calls** are made during search or viewing
 
+### Step 7: (Optional) Enable Monthly Data Refresh
+
+Common Crawl releases a new crawl every month. To automatically refresh your data with the latest crawl:
+
+```bash
+# Install the monthly cron job (runs on the 5th of each month at 2:00 AM)
+./scripts/setup_cron.sh
+
+# Customize segment/limit counts
+SEGMENTS=50 LIMIT=20000 ./scripts/setup_cron.sh
+
+# Verify the cron job is installed
+crontab -l
+```
+
+This will:
+1. Clear existing Vespa data
+2. Detect the latest Common Crawl ID (e.g., `CC-MAIN-2025-04`)
+3. Download and index the new data
+4. Log output to `logs/monthly_refresh_YYYYMMDD_HHMMSS.log`
+
+To run manually (useful for testing):
+
+```bash
+# Dry run - see what would happen without making changes
+./scripts/monthly_refresh.sh --dry-run
+
+# Actually run the refresh
+./scripts/monthly_refresh.sh
+
+# Run with custom limits
+SEGMENTS=10 LIMIT=5000 ./scripts/monthly_refresh.sh
+```
+
+To remove the cron job:
+
+```bash
+./scripts/setup_cron.sh --remove
+```
+
 ## Components
 
 ### 1. Ingestion Pipeline (`src/ingestion/`)
