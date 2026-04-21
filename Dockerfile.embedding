@@ -7,15 +7,42 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies (subset for embeddings only)
+RUN pip install --no-cache-dir \
+    sentence-transformers>=2.2.0 \
+    numpy>=1.24.0 \
+    torch>=2.0.0 \
+    fastapi>=0.104.0 \
+    uvicorn[standard]>=0.24.0 \
+    pydantic>=2.5.0
 
-# Pre-download common model (optional, saves startup time)
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+# Create model cache directory
+RUN mkdir -p /app/models
+
+# Pre-download the default model during build for faster startup
+ENV TRANSFORMERS_CACHE=/app/models
+ENV HF_HOME=/app/models
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" || echo "Model will be downloaded at runtime"
 
 # Copy source code
-COPY src/ ./src/
+COPY src/embeddings/ ./src/embeddings/
+COPY src/utils/ ./src/utils/
 
-# Default command
-CMD ["python", "-m", "src.embeddings.encoder", "--help"]
+# Create __init__.py files
+RUN touch src/__init__.py src/embeddings/__init__.py src/utils/__init__.py
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV TRANSFORMERS_CACHE=/app/models
+ENV HF_HOME=/app/models
+
+# Expose port for embedding service API
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Run embedding service
+CMD ["python", "-m", "uvicorn", "src.embeddings.service:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -11,13 +11,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Download spaCy model for PII detection (used by presidio)
+RUN python -m spacy download en_core_web_lg || echo "spaCy model will be downloaded at runtime"
+
 # Copy source code
 COPY src/ ./src/
-COPY config/ ./config/
 COPY scripts/ ./scripts/
+COPY config/ ./config/
 
-# Create data directory
-RUN mkdir -p /data
+# Create __init__.py files if missing
+RUN touch src/__init__.py src/security/__init__.py src/search/__init__.py \
+    src/curation/__init__.py src/embeddings/__init__.py src/utils/__init__.py \
+    src/ingestion/__init__.py
 
-# Default command
-CMD ["python", "-m", "src.ingestion.download", "--help"]
+# Create data directories
+RUN mkdir -p data/raw data/checkpoints logs
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD python -c "import sys; sys.path.insert(0, '.'); from src.search.vespa_client import VespaClient; c = VespaClient(); sys.exit(0 if c.health_check() else 1)" || exit 1
+
+# Default command runs the production ingestion
+ENTRYPOINT ["python", "scripts/ingest_production.py"]
+CMD ["--help"]
