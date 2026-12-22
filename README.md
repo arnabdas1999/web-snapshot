@@ -16,6 +16,14 @@ This service provides a "Web Snapshot" capability that enables AI systems to per
 - **Scalable Architecture**: Handles millions to billions of documents
 - **Self-Hosted**: Full control over data, infrastructure, and updates
 
+## Follow a query through the snapshot
+
+After ingesting a crawl, try `GET /search?q=machine+learning&limit=10` against the local API. Pick a result and request `GET /documents/{id}` with its document ID. The document reflects the indexed crawl, so it can differ from the live page.
+
+- The [ingestion pipeline](src/ingestion/ingestion_pipeline.py) prepares the searchable corpus.
+- The [API](src/search/api.py) handles requests and the [Vespa client](src/search/vespa_client.py) queries the index.
+- If the expected page is missing, check the crawl coverage and ingestion results first. [Search tests](tests/test_search.py) cover the query side.
+
 ## Architecture
 
 ```
