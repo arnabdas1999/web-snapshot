@@ -84,9 +84,9 @@ class DomainFilter:
             regex_pattern = fnmatch.translate(pattern)
 
             # Handle subdomain matching
-            if self.config.allow_subdomains and pattern.startswith('*.'):
+            base_domain = pattern.removeprefix('*.')
+            if self.config.allow_subdomains and not re.search(r'[*?\[]', base_domain):
                 # Allow the base domain and all subdomains
-                base_domain = pattern[2:]
                 regex_pattern = rf'(^|.*\.){re.escape(base_domain)}$'
 
             flags = 0 if self.config.case_sensitive else re.IGNORECASE
