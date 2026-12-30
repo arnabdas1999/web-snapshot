@@ -33,6 +33,19 @@ class TestDomainFilter:
         result = filter_with_whitelist.check("https://api.stackoverflow.com/questions")
         assert result.allowed is True
 
+    def test_lookalike_domain_blocked(self, filter_with_whitelist):
+        """Test a domain that only ends with a whitelisted name."""
+        result = filter_with_whitelist.check("https://notstackoverflow.com/page")
+        assert result.allowed is False
+
+    def test_exact_match_without_subdomains(self):
+        """Test subdomains are rejected when they are turned off."""
+        domain_filter = DomainFilter(
+            DomainFilterConfig(whitelist=["stackoverflow.com"], allow_subdomains=False)
+        )
+        assert domain_filter.check("https://stackoverflow.com/page").allowed is True
+        assert domain_filter.check("https://api.stackoverflow.com/page").allowed is False
+
     def test_whitelist_blocked(self, filter_with_whitelist):
         """Test URL not in whitelist."""
         result = filter_with_whitelist.check("https://example.com/page")
@@ -120,7 +133,7 @@ class TestContentFilter:
     def test_missing_title(self, content_filter):
         """Test rejection when title is required but missing."""
         allowed, reason = content_filter.check({
-            "content": "This is a good length content for testing",
+            "content": "This content is long enough to pass the length check",
             "title": ""
         })
         assert allowed is False
@@ -129,7 +142,7 @@ class TestContentFilter:
     def test_blocked_keyword(self, content_filter):
         """Test rejection due to blocked keyword."""
         allowed, reason = content_filter.check({
-            "content": "This content contains spam in the text",
+            "content": "This content is long enough but contains spam in the text",
             "title": "Title"
         })
         assert allowed is False

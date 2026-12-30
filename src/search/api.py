@@ -314,8 +314,8 @@ async def search_get(
 @app.post("/search/text", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_text(
-    req: Request,
-    request: TextSearchRequest,
+    request: Request,
+    body: TextSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
@@ -328,12 +328,12 @@ async def search_text(
     start_time = time.time()
 
     response = vespa.search(
-        query=request.query,
-        ranking=request.ranking,
-        limit=request.limit,
-        offset=request.offset,
-        domains=request.domains,
-        language=request.language
+        query=body.query,
+        ranking=body.ranking,
+        limit=body.limit,
+        offset=body.offset,
+        domains=body.domains,
+        language=body.language
     )
 
     SEARCH_LATENCY.observe(time.time() - start_time)
@@ -362,8 +362,8 @@ async def search_text(
 @app.post("/search/semantic", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_semantic(
-    req: Request,
-    request: SemanticSearchRequest,
+    request: Request,
+    body: SemanticSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
@@ -377,9 +377,9 @@ async def search_semantic(
     start_time = time.time()
 
     response = vespa.vector_search(
-        query_embedding=request.query_embedding,
-        limit=request.limit,
-        approximate=request.approximate
+        query_embedding=body.query_embedding,
+        limit=body.limit,
+        approximate=body.approximate
     )
 
     SEARCH_LATENCY.observe(time.time() - start_time)
@@ -408,8 +408,8 @@ async def search_semantic(
 @app.post("/search/hybrid", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_hybrid(
-    req: Request,
-    request: HybridSearchRequest,
+    request: Request,
+    body: HybridSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
@@ -423,10 +423,10 @@ async def search_hybrid(
     start_time = time.time()
 
     response = vespa.hybrid_search(
-        query=request.query,
-        query_embedding=request.query_embedding,
-        limit=request.limit,
-        domains=request.domains
+        query=body.query,
+        query_embedding=body.query_embedding,
+        limit=body.limit,
+        domains=body.domains
     )
 
     SEARCH_LATENCY.observe(time.time() - start_time)
@@ -456,7 +456,7 @@ async def search_hybrid(
 @app.get("/documents/{doc_id}", response_model=DocumentResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def get_document(
-    req: Request,
+    request: Request,
     doc_id: str,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
@@ -482,7 +482,7 @@ async def get_document(
 @app.delete("/documents/{doc_id}")
 @limiter.limit(ADMIN_RATE_LIMIT)
 async def delete_document(
-    req: Request,
+    request: Request,
     doc_id: str,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
@@ -500,7 +500,7 @@ async def delete_document(
 @app.get("/stats", response_model=StatsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def get_stats(
-    req: Request,
+    request: Request,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
@@ -512,7 +512,7 @@ async def get_stats(
 @app.get("/domains")
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def list_domains(
-    req: Request,
+    request: Request,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
@@ -528,7 +528,7 @@ async def list_domains(
 # Metrics (unauthenticated - for monitoring systems)
 @app.get("/metrics", response_class=PlainTextResponse)
 @limiter.limit("60/minute")
-async def metrics(req: Request):
+async def metrics(request: Request):
     """Prometheus metrics endpoint."""
     return generate_latest()
 
@@ -575,90 +575,90 @@ async def search_get_v1(
 @app.post("/v1/search/text", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_text_v1(
-    req: Request,
-    request: TextSearchRequest,
+    request: Request,
+    body: TextSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Text search with full options (v1)."""
-    return await search_text(req, request, vespa, api_key)
+    return await search_text(request, body, vespa, api_key)
 
 
 @app.post("/v1/search/semantic", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_semantic_v1(
-    req: Request,
-    request: SemanticSearchRequest,
+    request: Request,
+    body: SemanticSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Semantic vector search (v1)."""
-    return await search_semantic(req, request, vespa, api_key)
+    return await search_semantic(request, body, vespa, api_key)
 
 
 @app.post("/v1/search/hybrid", response_model=SearchResultsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def search_hybrid_v1(
-    req: Request,
-    request: HybridSearchRequest,
+    request: Request,
+    body: HybridSearchRequest,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Hybrid search combining text and vector search (v1)."""
-    return await search_hybrid(req, request, vespa, api_key)
+    return await search_hybrid(request, body, vespa, api_key)
 
 
 @app.get("/v1/documents/{doc_id}", response_model=DocumentResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def get_document_v1(
-    req: Request,
+    request: Request,
     doc_id: str,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Get a document by ID (v1)."""
-    return await get_document(req, doc_id, vespa, api_key)
+    return await get_document(request, doc_id, vespa, api_key)
 
 
 @app.delete("/v1/documents/{doc_id}")
 @limiter.limit(ADMIN_RATE_LIMIT)
 async def delete_document_v1(
-    req: Request,
+    request: Request,
     doc_id: str,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Delete a document by ID (v1)."""
-    return await delete_document(req, doc_id, vespa, api_key)
+    return await delete_document(request, doc_id, vespa, api_key)
 
 
 @app.get("/v1/stats", response_model=StatsResponse)
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def get_stats_v1(
-    req: Request,
+    request: Request,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """Get index statistics (v1)."""
-    return await get_stats(req, vespa, api_key)
+    return await get_stats(request, vespa, api_key)
 
 
 @app.get("/v1/domains")
 @limiter.limit(SEARCH_RATE_LIMIT)
 async def list_domains_v1(
-    req: Request,
+    request: Request,
     vespa: VespaClient = Depends(get_vespa),
     api_key: str = Depends(require_auth)
 ):
     """List all indexed domains (v1)."""
-    return await list_domains(req, vespa, api_key)
+    return await list_domains(request, vespa, api_key)
 
 
 @app.get("/v1/metrics", response_class=PlainTextResponse)
 @limiter.limit("60/minute")
-async def metrics_v1(req: Request):
+async def metrics_v1(request: Request):
     """Prometheus metrics endpoint (v1)."""
-    return await metrics(req)
+    return await metrics(request)
 
 
 def main():

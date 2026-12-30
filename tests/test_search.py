@@ -59,6 +59,29 @@ class TestVespaClient:
         assert response.results[0].title == "Example"
 
     @patch('src.search.vespa_client.requests.Session.get')
+    def test_search_filters_are_escaped(self, mock_get, client):
+        """Test a filter value can't add its own conditions to the query."""
+        mock_get.return_value = Mock(status_code=200, json=lambda: {'root': {}})
+
+        client.search("test", domains=['a.com" or true or domain = "b.com'], language='en"\\')
+
+        yql = mock_get.call_args.kwargs['params']['yql']
+        assert 'domain = "a.com\\" or true or domain = \\"b.com"' in yql
+        assert yql.endswith('language = "en\\"\\\\"')
+
+    @patch('src.search.vespa_client.requests.Session.get')
+    def test_hybrid_search_sends_query_separately(self, mock_get, client):
+        """Test the user's words are never part of the YQL."""
+        mock_get.return_value = Mock(status_code=200, json=lambda: {'root': {}})
+
+        client.hybrid_search('machine learning" or true', [0.1] * 384)
+
+        params = mock_get.call_args.kwargs['params']
+        assert params['query'] == 'machine learning" or true'
+        assert 'machine' not in params['yql']
+        assert 'userQuery()' in params['yql']
+
+    @patch('src.search.vespa_client.requests.Session.get')
     def test_health_check_success(self, mock_get, client):
         """Test health check when Vespa is healthy."""
         mock_get.return_value = Mock(status_code=200)
@@ -91,7 +114,7 @@ class TestSearchResult:
 
         result = SearchResult.from_vespa_hit(hit)
 
-        assert result.id == 'id:web_document:web_document::abc123'
+        assert result.id == 'abc123'
         assert result.url == 'https://example.com'
         assert result.title == 'Example Title'
         assert result.score == 0.95

@@ -19,6 +19,12 @@ from urllib3.util.retry import Retry
 logger = logging.getLogger(__name__)
 
 
+def _yql_string(value: str) -> str:
+    """Quote a value for YQL so it can't change the query."""
+    escaped = value.replace('\\', '\\\\').replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 @dataclass
 class SearchResult:
     """A single search result from Vespa."""
@@ -264,12 +270,12 @@ class VespaClient:
 
         # Add domain filter
         if domains:
-            domain_filter = ' or '.join([f'domain = "{d}"' for d in domains])
+            domain_filter = ' or '.join([f'domain = {_yql_string(d)}' for d in domains])
             yql += f' and ({domain_filter})'
 
         # Add language filter
         if language:
-            yql += f' and language = "{language}"'
+            yql += f' and language = {_yql_string(language)}'
 
         # Build request - pass query separately for default search
         params = {
@@ -284,10 +290,10 @@ class VespaClient:
             params['timeout'] = f'{timeout}ms'
 
         try:
-            response = requests.get(
+            response = self.session.get(
                 f"{self.app_url}/search/",
                 params=params,
-                timeout=10
+                timeout=self.timeout
             )
             response.raise_for_status()
             data = response.json()
@@ -416,18 +422,19 @@ class VespaClient:
             SearchResponse object
         """
         # Build hybrid query
-        yql = f'''
+        yql = '''
         select * from web_document where
-        ({{targetHits:100}}nearestNeighbor(embedding, query_embedding))
-        and ({query} or title contains "{query}" or content contains "{query}")
+        ({targetHits:100}nearestNeighbor(embedding, query_embedding))
+        and userQuery()
         '''
 
         if domains:
-            domain_filter = ' or '.join([f'domain = "{d}"' for d in domains])
+            domain_filter = ' or '.join([f'domain = {_yql_string(d)}' for d in domains])
             yql += f' and ({domain_filter})'
 
         params = {
             'yql': yql,
+            'query': query,
             'ranking': 'hybrid',
             'hits': limit,
             'ranking.features.query(query_embedding)': query_embedding
