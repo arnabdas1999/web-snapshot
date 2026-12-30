@@ -54,8 +54,8 @@ def mock_vespa_client():
 @pytest.fixture
 def client(mock_vespa_client):
     """Create a test client with mocked Vespa."""
-    # Patch the global vespa_client
-    with patch('src.search.api.vespa_client', mock_vespa_client):
+    # Startup creates the client, so patch the class it uses
+    with patch('src.search.api.VespaClient', return_value=mock_vespa_client):
         # Disable auth for testing
         with patch.dict('os.environ', {'DISABLE_AUTH': 'true'}):
             with TestClient(app, raise_server_exceptions=False) as test_client:
@@ -143,8 +143,7 @@ class TestSearchEndpoints:
             }
         )
         assert response.status_code == 200
-        data = response.json()
-        assert data["query"] == "machine learning"
+        assert mock_vespa_client.search.call_args.kwargs["query"] == "machine learning"
 
     def test_search_semantic_post(self, client, mock_vespa_client):
         """Test semantic search with embedding."""
