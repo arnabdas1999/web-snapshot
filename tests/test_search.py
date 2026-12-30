@@ -91,7 +91,7 @@ class TestSearchResult:
 
         result = SearchResult.from_vespa_hit(hit)
 
-        assert result.id == 'id:web_document:web_document::abc123'
+        assert result.id == 'abc123'
         assert result.url == 'https://example.com'
         assert result.title == 'Example Title'
         assert result.score == 0.95

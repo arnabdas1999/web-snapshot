@@ -284,10 +284,10 @@ class VespaClient:
             params['timeout'] = f'{timeout}ms'
 
         try:
-            response = requests.get(
+            response = self.session.get(
                 f"{self.app_url}/search/",
                 params=params,
-                timeout=10
+                timeout=self.timeout
             )
             response.raise_for_status()
             data = response.json()
